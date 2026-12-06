@@ -989,4 +989,49 @@ describe('transitions & gates (Findings #1, #3, #11)', () => {
     });
     expect(res.ok).toBe(false);
   });
+
+  it('downgrades verified repoStatus to unverified when repoOrScope path changes (R03)', () => {
+    const seed = createSeedState();
+    const verified = updateTaskMetaTransition(seed, {
+      repoOrScope: 'C:\\RepoA',
+      repoStatus: 'verified',
+    });
+    expect(verified.ok).toBe(true);
+    if (!verified.ok) return;
+    expect(verified.data.tasks[0].repoStatus).toBe('verified');
+
+    const sameNormalized = updateTaskMetaTransition(verified.data, {
+      repoOrScope: 'C:/RepoA/',
+      repoStatus: 'verified',
+    });
+    expect(sameNormalized.ok).toBe(true);
+    if (!sameNormalized.ok) return;
+    expect(sameNormalized.data.tasks[0].repoStatus).toBe('verified');
+
+    const changedRepo = updateTaskMetaTransition(sameNormalized.data, {
+      repoOrScope: 'C:\\RepoB',
+      repoStatus: 'verified',
+    });
+    expect(changedRepo.ok).toBe(true);
+    if (!changedRepo.ok) return;
+    expect(changedRepo.data.tasks[0].repoOrScope).toBe('C:\\RepoB');
+    expect(changedRepo.data.tasks[0].repoStatus).toBe('unverified');
+  });
+
+  it('rejects duplicate affectedTools in createAssessmentTransition (R07)', () => {
+    const seed = createSeedState();
+    const res = createAssessmentTransition(seed, {
+      id: 'imp-dup-tools-transition',
+      createdAt: '2026-12-06T00:00:00.000Z',
+      category: 'official_cli',
+      title: 'Dup tools',
+      summary: 'Summary',
+      affectedTools: ['codex', 'codex'],
+      sourceStatus: 'unverified',
+      sourceRef: '',
+      windowsImpact: 'None',
+      proposals: [],
+    });
+    expect(res.ok).toBe(false);
+  });
 });

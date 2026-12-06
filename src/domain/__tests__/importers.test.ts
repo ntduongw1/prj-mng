@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { exportHandoverMarkdown } from '../exporters';
 import { applyImportPreview, parseJsonImport, parseMarkdownImport } from '../importers';
-import { createSeedState } from '../seed';
+import { createBlankTask, createSeedState } from '../seed';
 
 describe('parseMarkdownImport & applyImportPreview (Findings #2, #8)', () => {
   it('does not classify Unverified Areas as verifiedFacts and preserves risks/criteria/actions', () => {
@@ -49,5 +50,22 @@ repo_or_scope: C:\\Repo\\Demo
     expect(parseJsonImport('{bad json').ok).toBe(false);
     expect(parseJsonImport('{"tasks":[null]}').ok).toBe(false);
     expect(parseJsonImport('{"schemaVersion":{"toString":null}}').ok).toBe(false);
+  });
+
+  it('strips exporter placeholder strings and THIẾU_DỮ_LIỆU on Markdown round-trip (R10)', () => {
+    const blank = createBlankTask('Blank Roundtrip');
+    const md = exportHandoverMarkdown(blank);
+    const parsed = parseMarkdownImport(md);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.data.repoOrScope).toBeUndefined();
+    expect(parsed.data.verifiedFacts).toEqual([]);
+    expect(parsed.data.openAssumptions).not.toContain('Không có giả định mở.');
+    expect(parsed.data.openAssumptions).not.toContain('Không có vùng chưa kiểm chứng.');
+    expect(parsed.data.risks).not.toContain('Chưa ghi nhận rủi ro.');
+    expect(parsed.data.requestedActions).toEqual([]);
+    expect(parsed.data.missingFields).toContain('Đường dẫn repo / phạm vi (repo_or_scope)');
+    expect(parsed.data.missingFields).toContain('Dữ kiện đã xác minh (Verified Facts)');
   });
 });

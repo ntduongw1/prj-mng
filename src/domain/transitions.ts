@@ -199,7 +199,13 @@ export function updateTaskMetaTransition(
 ): Result<AppState> {
   const task = getActiveTask(state);
   const nextRepo = patch.repoOrScope !== undefined ? patch.repoOrScope.trim() : task.repoOrScope;
-  const nextRepoStatus = patch.repoStatus ?? task.repoStatus;
+  const repoChanged =
+    patch.repoOrScope !== undefined &&
+    normalizeTarget(nextRepo) !== normalizeTarget(task.repoOrScope);
+  const nextRepoStatus =
+    task.repoStatus === 'verified' && repoChanged && nextRepo
+      ? 'unverified'
+      : (patch.repoStatus ?? task.repoStatus);
 
   if (nextRepoStatus === 'verified' && !nextRepo) {
     return {
@@ -835,6 +841,9 @@ export function createAssessmentTransition(
   const task = getActiveTask(state);
   if (task.impactAssessments.some((a) => a.id === assessment.id)) {
     return { ok: false, error: 'Đánh giá tác động bị trùng ID.' };
+  }
+  if (new Set(assessment.affectedTools).size !== assessment.affectedTools.length) {
+    return { ok: false, error: 'Đánh giá tác động chứa công cụ chịu ảnh hưởng trùng lặp.' };
   }
   const seenProposalIds = new Set<string>();
   for (const proposal of assessment.proposals) {

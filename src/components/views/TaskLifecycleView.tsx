@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { normalizeTarget } from '../../domain/safety';
 import {
   EPISTEMIC_LABELS,
   EPISTEMIC_STATUS_ORDER,
@@ -85,6 +86,7 @@ export function TaskLifecycleView({
   async function handleSaveMeta() {
     const trimmedRepo = repoInput.trim();
     const trimmedGoal = goalInput.trim();
+    const repoChanged = normalizeTarget(trimmedRepo) !== normalizeTarget(task.repoOrScope);
     const nextStatus: EpistemicStatus =
       !trimmedRepo && repoVerifyStatus !== 'verified' ? 'missing' : repoVerifyStatus;
     const ok = await onUpdateTaskMeta({
@@ -95,7 +97,13 @@ export function TaskLifecycleView({
     if (!ok) return;
     setRepoInput(trimmedRepo);
     setGoalInput(trimmedGoal);
-    setRepoVerifyStatus(trimmedRepo ? nextStatus : 'missing');
+    setRepoVerifyStatus(
+      !trimmedRepo
+        ? 'missing'
+        : task.repoStatus === 'verified' && repoChanged
+          ? 'unverified'
+          : nextStatus,
+    );
   }
 
   function updateStageDraft(stageId: LifecycleStageId, patch: Partial<StageDraft>) {

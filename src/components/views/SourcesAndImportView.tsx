@@ -33,6 +33,7 @@ export function SourcesAndImportView({
   const fileReadSeqRef = useRef(0);
 
   function handleFormatChange(nextFormat: 'markdown' | 'json') {
+    fileReadSeqRef.current += 1;
     setFormat(nextFormat);
     setPreview(null);
     setParseError('');
@@ -61,6 +62,8 @@ export function SourcesAndImportView({
     const file = e.target.files?.[0];
     if (!file) return;
     const seq = ++fileReadSeqRef.current;
+    setPreview(null);
+    setParseError('');
     const reader = new FileReader();
     reader.onload = () => {
       if (seq !== fileReadSeqRef.current) return;

@@ -20,13 +20,26 @@ function normalizeTool(raw: string | undefined): ToolId | undefined {
   return undefined;
 }
 
+const EMPTY_MARKDOWN_PLACEHOLDERS: ReadonlySet<string> = new Set([
+  '...',
+  'chưa có dữ kiện nào được xác minh kèm bằng chứng.',
+  'chưa có quyết định nào được phê duyệt.',
+  'không có giả định mở.',
+  'không còn thông tin thiếu.',
+  'chưa ghi nhận vùng đã kiểm tra.',
+  'không có vùng chưa kiểm chứng.',
+  'không có việc chưa hoàn thành.',
+  'chưa ghi nhận rủi ro.',
+  'chưa xác định bước tiếp theo.',
+]);
+
 function extractBullets(sectionBody: string): string[] {
   return sectionBody
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => /^[-*]\s+/.test(line))
     .map((line) => line.replace(/^[-*]\s+/, '').trim())
-    .filter((line) => line.length > 0 && line !== '...');
+    .filter((line) => line.length > 0 && !EMPTY_MARKDOWN_PLACEHOLDERS.has(line.toLowerCase()));
 }
 
 export function parseMarkdownImport(raw: string): Result<ImportPreview> {
@@ -99,7 +112,8 @@ export function parseMarkdownImport(raw: string): Result<ImportPreview> {
 
   const fromTool = normalizeTool(frontmatter.from || frontmatter.reviewer);
   const toTool = normalizeTool(frontmatter.to);
-  const repoOrScope = frontmatter.repo_or_scope || frontmatter.target || '';
+  const rawRepo = (frontmatter.repo_or_scope || frontmatter.target || '').trim();
+  const repoOrScope = rawRepo.toUpperCase() === 'THIẾU_DỮ_LIỆU' ? '' : rawRepo;
   const title = frontmatter.id || 'Bản nhập trạng thái Markdown';
 
   const missingFields: string[] = [];
